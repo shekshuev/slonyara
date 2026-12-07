@@ -1,18 +1,13 @@
 const builtin = @import("builtin");
 const std = @import("std");
 
+const Theme = @import("app/theme.zig").Theme;
+
 const testing = std.testing;
 
 pub const Mode = enum {
     gui,
-
     tui,
-};
-
-pub const Theme = enum {
-    light,
-    dark,
-    system,
 };
 
 pub const ConfigError = error{

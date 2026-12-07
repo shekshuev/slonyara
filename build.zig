@@ -8,6 +8,7 @@ pub fn build(b: *std.Build) void {
         b.dependency("native_sdk", .{}),
         .{ .name = "slonyara" },
     );
+    if (b.args) |args| app.run.addArgs(args);
 
     const target = app.exe.root_module.resolved_target.?;
     const optimize = app.exe.root_module.optimize.?;

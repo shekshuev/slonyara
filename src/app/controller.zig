@@ -5,30 +5,29 @@ const native_sdk = @import("native_sdk");
 
 const macos = @import("../platform/macos/window_effects.zig");
 const windows = @import("../ui/windows/windows.zig");
+const Theme = @import("theme.zig").Theme;
 
 const is_macos = builtin.os.tag == .macos;
 
 pub const Screen = enum { intro, opening_workspace, workspace };
 
 pub const Model = struct {
+    theme: Theme = .system,
     intro: windows.intro.State = .{},
     screen: Screen = .intro,
-    appearance: native_sdk.platform.Appearance = .{},
 
-    pub const view_unbound = .{ "screen", "appearance" };
+    pub const view_unbound = .{ "screen", "theme" };
 };
 
 pub const Msg = union(enum) {
     open_workspace,
     workspace_ready,
     workspace_closed,
-    appearance_changed: native_sdk.platform.Appearance,
 
     pub const view_unbound = .{
         "open_workspace",
         "workspace_ready",
         "workspace_closed",
-        "appearance_changed",
     };
 };
 
@@ -58,22 +57,19 @@ pub fn update(model: *Model, msg: Msg, fx: *Effects) void {
             model.screen = .intro;
             fx.showWindow(windows.intro.label);
         },
-        .appearance_changed => |appearance| model.appearance = appearance,
     }
 }
 
-fn onAppearance(appearance: native_sdk.platform.Appearance) ?Msg {
-    return .{ .appearance_changed = appearance };
+fn themeState(model: *const Model) App.ThemeState {
+    return .{ .color_scheme = switch (model.theme) {
+        .light => .light,
+        .dark => .dark,
+        .system => .system,
+    } };
 }
 
-fn tokens(model: *const Model) native_sdk.canvas.DesignTokens {
-    var theme = native_sdk.canvas.DesignTokens.theme(.{
-        .color_scheme = if (model.appearance.color_scheme == .dark) .dark else .light,
-        .contrast = if (model.appearance.high_contrast) .high else .standard,
-        .reduce_motion = model.appearance.reduce_motion,
-    });
-    theme.colors.background.a = 0;
-    return theme;
+fn tokenOverrides(_: *const Model) native_sdk.canvas.DesignTokenOverrides {
+    return .{ .colors = .{ .background = .{ .a = 0 } } };
 }
 
 fn descriptors(model: *const Model, scratch: *App.WindowsScratch) []const App.WindowDescriptor {
@@ -93,8 +89,8 @@ pub fn create(allocator: std.mem.Allocator, io: std.Io) !*App {
         .canvas_label = windows.intro.canvas_label,
         .update_fx = update,
         .init_fx = boot,
-        .tokens_fn = if (is_macos) tokens else null,
-        .on_appearance = if (is_macos) onAppearance else null,
+        .theme_state_fn = themeState,
+        .token_overrides_fn = if (is_macos) tokenOverrides else null,
         .windows_fn = descriptors,
         .window_view = windowView,
         .markup = .{

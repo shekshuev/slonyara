@@ -7,6 +7,7 @@ const runner = @import("runner");
 const controller = @import("app/controller.zig");
 const config = @import("config.zig");
 const windows = @import("ui/windows/windows.zig");
+const Theme = @import("app/theme.zig").Theme;
 
 pub const Model = controller.Model;
 pub const Msg = controller.Msg;
@@ -17,14 +18,15 @@ pub const panic = std.debug.FullPanic(native_sdk.debug.capturePanic);
 pub fn main(init: std.process.Init) !void {
     const cfg = try Config.load(init.minimal.args, init.environ_map);
     switch (cfg.mode) {
-        .gui => try runGui(init),
+        .gui => try runGui(init, cfg.theme),
         .tui => runTui(),
     }
 }
 
-fn runGui(init: std.process.Init) !void {
+fn runGui(init: std.process.Init, theme: Theme) !void {
     const app = try controller.create(std.heap.page_allocator, init.io);
     defer app.destroy();
+    app.model.theme = theme;
 
     try runner.runWithOptions(controller.application(app), .{
         .app_name = "slonyara",

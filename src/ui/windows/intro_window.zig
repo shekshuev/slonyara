@@ -193,12 +193,44 @@ test "Intro keeps its content and logo when system appearance changes" {
         .{ .color_scheme = .dark, .high_contrast = true, .reduce_motion = true },
     }) |appearance| {
         try fixture.harness.runtime.dispatchPlatformEvent(controller.application(fixture.ui), .{ .appearance_changed = appearance });
-        if (is_macos) try testing.expectEqual(appearance, fixture.ui.model.appearance);
+        const expected = canvas.DesignTokens.theme(.{
+            .color_scheme = if (appearance.color_scheme == .dark) .dark else .light,
+            .contrast = if (appearance.high_contrast) .high else .standard,
+            .reduce_motion = appearance.reduce_motion,
+        });
+        const tokens = fixture.ui.effectiveTokens();
+        try testing.expectEqual(expected.colors.text, tokens.colors.text);
+        try testing.expectEqual(expected.motion, tokens.motion);
+        if (is_macos) try testing.expectEqual(@as(f32, 0), tokens.colors.background.a);
         try testing.expectEqual(controller.Screen.intro, fixture.ui.model.screen);
         try testing.expectEqual(logo, fixture.ui.model.intro.logo_image);
         _ = try find(fixture.ui.tree.?.root, .button, "New Connection");
         _ = try find(fixture.ui.tree.?.root, .text, "No connections yet");
     }
+}
+
+test "Intro supports forced light and dark themes independent of system appearance" {
+    var fixture = try Fixture.create();
+    defer fixture.deinit();
+    const runtime = &fixture.harness.runtime;
+    const app = controller.application(fixture.ui);
+
+    fixture.ui.model.theme = .dark;
+    try fixture.ui.rebuild(runtime, 1);
+    try runtime.dispatchPlatformEvent(app, .{ .appearance_changed = .{ .color_scheme = .light } });
+    try testing.expectEqual(native_sdk.platform.WindowColorScheme.dark, fixture.harness.null_platform.windowColorScheme(1).?);
+    try testing.expectEqual(canvas.DesignTokens.theme(.{ .color_scheme = .dark }).colors.text, fixture.ui.effectiveTokens().colors.text);
+
+    fixture.ui.model.theme = .light;
+    try fixture.ui.rebuild(runtime, 1);
+    try runtime.dispatchPlatformEvent(app, .{ .appearance_changed = .{ .color_scheme = .dark } });
+    try testing.expectEqual(native_sdk.platform.WindowColorScheme.light, fixture.harness.null_platform.windowColorScheme(1).?);
+    try testing.expectEqual(canvas.DesignTokens.theme(.{ .color_scheme = .light }).colors.text, fixture.ui.effectiveTokens().colors.text);
+
+    fixture.ui.model.theme = .system;
+    try fixture.ui.rebuild(runtime, 1);
+    try testing.expectEqual(native_sdk.platform.WindowColorScheme.system, fixture.harness.null_platform.windowColorScheme(1).?);
+    try testing.expectEqual(canvas.DesignTokens.theme(.{ .color_scheme = .dark }).colors.text, fixture.ui.effectiveTokens().colors.text);
 }
 
 test "Intro content fits its fixed size in light and dark themes" {
