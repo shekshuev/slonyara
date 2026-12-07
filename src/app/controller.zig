@@ -1,7 +1,6 @@
 const builtin = @import("builtin");
 const std = @import("std");
 
-const manifest = @import("app_manifest_zon");
 const native_sdk = @import("native_sdk");
 
 const macos = @import("../platform/macos/window_effects.zig");
@@ -12,10 +11,9 @@ const is_macos = builtin.os.tag == .macos;
 pub const Screen = enum { intro, opening_workspace, workspace };
 
 pub const Model = struct {
-    version: []const u8 = manifest.version,
+    intro: windows.intro.State = .{},
     screen: Screen = .intro,
     appearance: native_sdk.platform.Appearance = .{},
-    logo_image: u64 = 0,
 
     pub const view_unbound = .{ "screen", "appearance" };
 };
@@ -43,7 +41,7 @@ fn boot(model: *Model, fx: *Effects) void {
         std.log.warn("Could not load Slonyara icon: {t}", .{err});
         return;
     };
-    model.logo_image = logo_id;
+    model.intro.logo_image = logo_id;
 }
 
 pub fn update(model: *Model, msg: Msg, fx: *Effects) void {

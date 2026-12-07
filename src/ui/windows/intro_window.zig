@@ -16,6 +16,11 @@ pub const height: f32 = 480;
 pub const markup = @embedFile("intro_window.native");
 const is_macos = builtin.os.tag == .macos;
 
+pub const State = struct {
+    version: []const u8 = manifest.version,
+    logo_image: u64 = 0,
+};
+
 const views = [_]native_sdk.ShellView{.{
     .label = canvas_label,
     .kind = .gpu_surface,
@@ -152,11 +157,11 @@ test "Intro version comes from the manifest and renders as a binding" {
     var arena = std.heap.ArenaAllocator.init(testing.allocator);
     defer arena.deinit();
     var model = controller.Model{};
-    try testing.expectEqualStrings(manifest.version, model.version);
+    try testing.expectEqualStrings(manifest.version, model.intro.version);
     const tree = try buildTestTree(arena.allocator(), &model);
     const expected = try std.fmt.allocPrint(arena.allocator(), "Version: {s}", .{manifest.version});
     _ = try find(tree.root, .text, expected);
-    model.version = "9.8.7-test";
+    model.intro.version = "9.8.7-test";
     const changed = try buildTestTree(arena.allocator(), &model);
     _ = try find(changed.root, .text, "Version: 9.8.7-test");
 }
@@ -164,11 +169,11 @@ test "Intro version comes from the manifest and renders as a binding" {
 test "Intro registers the embedded icon once and binds its registered image" {
     var fixture = try Fixture.create();
     defer fixture.deinit();
-    try testing.expect(fixture.ui.model.logo_image != 0);
-    const image = fixture.harness.runtime.registeredCanvasImage(fixture.ui.model.logo_image) orelse return error.LogoNotRegistered;
+    try testing.expect(fixture.ui.model.intro.logo_image != 0);
+    const image = fixture.harness.runtime.registeredCanvasImage(fixture.ui.model.intro.logo_image) orelse return error.LogoNotRegistered;
     try testing.expect(image.width > 0 and image.height > 0);
     const logo = try find(fixture.ui.tree.?.root, .image, "");
-    try testing.expectEqual(fixture.ui.model.logo_image, logo.image_id);
+    try testing.expectEqual(fixture.ui.model.intro.logo_image, logo.image_id);
     try testing.expectEqualStrings("Slonyara logo", logo.semantics.label);
     try testing.expectEqual(@as(usize, 1), fixture.harness.runtime.registeredCanvasImageCount());
     const decodes = fixture.harness.null_platform.image_decode_count;
@@ -181,7 +186,7 @@ test "Intro registers the embedded icon once and binds its registered image" {
 test "Intro keeps its content and logo when system appearance changes" {
     var fixture = try Fixture.create();
     defer fixture.deinit();
-    const logo = fixture.ui.model.logo_image;
+    const logo = fixture.ui.model.intro.logo_image;
     for ([_]native_sdk.platform.Appearance{
         .{ .color_scheme = .dark },
         .{ .color_scheme = .light },
@@ -190,7 +195,7 @@ test "Intro keeps its content and logo when system appearance changes" {
         try fixture.harness.runtime.dispatchPlatformEvent(controller.application(fixture.ui), .{ .appearance_changed = appearance });
         if (is_macos) try testing.expectEqual(appearance, fixture.ui.model.appearance);
         try testing.expectEqual(controller.Screen.intro, fixture.ui.model.screen);
-        try testing.expectEqual(logo, fixture.ui.model.logo_image);
+        try testing.expectEqual(logo, fixture.ui.model.intro.logo_image);
         _ = try find(fixture.ui.tree.?.root, .button, "New Connection");
         _ = try find(fixture.ui.tree.?.root, .text, "No connections yet");
     }

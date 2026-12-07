@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Skill(native-sdk)",
+      "Bash(native *)"
+    ]
+  },
+  "$version": 4
+}

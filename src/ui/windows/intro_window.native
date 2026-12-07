@@ -4,9 +4,9 @@
   <row grow="1">
     <column width="200" padding="12" gap="8">
       <column gap="8" cross="center">
-        <image image="{logo_image}" width="64" height="64" label="Slonyara logo" />
+        <image image="{intro.logo_image}" width="64" height="64" label="Slonyara logo" />
         <text text-alignment="center">SLONYARA</text>
-        <text foreground="text_muted" text-alignment="center">Version: {version}</text>
+        <text foreground="text_muted" text-alignment="center">Version: {intro.version}</text>
       </column>
 
       <spacer grow="1" />
